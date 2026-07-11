@@ -1,0 +1,23 @@
+Bootstrap: docker
+From: golang:1.23-alpine
+
+%post
+    apk add --no-cache ca-certificates rclone curl
+
+%files
+    hermes-backend /usr/local/bin/hermes-backend
+    config.json /etc/hermes-backend/config.json
+
+%environment
+    export CONFIG_PATH=/etc/hermes-backend/config.json
+
+%runscript
+    exec /usr/local/bin/hermes-backend "$@"
+
+%startscript
+    exec /usr/local/bin/hermes-backend "$@"
+
+%labels
+    Author nuanxue-agent
+    Version 1.0.0
+    Description "Hermes Backend — Proxy + Monitor + Files"

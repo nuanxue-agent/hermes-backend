@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Test (pure Go)
+        run: |
+          go test ./internal/auth/ ./internal/files/ ./internal/logs/ ./internal/monitor/ ./internal/proxy/ ./internal/ws/ . -count=1 -v
+
+      - name: Test (DB, CGO)
+        run: |
+          go test ./internal/db/ -count=1 -v
+
+      - name: Build
+        run: |
+          CGO_ENABLED=1 go build -ldflags="-s -w" -o hermes-backend .
+          ls -lh hermes-backend
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: gofmt check
+        run: |
+          if [ -n "$(gofmt -l .)" ]; then
+            echo "Files not formatted:"
+            gofmt -l .
+            exit 1
+          fi

@@ -1,0 +1,12 @@
+{
+  "port": 8080,
+  "api_key": "your-api-key-here",
+  "hermes_url": "http://127.0.0.1:8642",
+  "rclone_path": "/usr/local/bin/rclone",
+  "rclone_remote": "mega:",
+  "state_db_path": "/home/hermes/.hermes/state.db",
+  "hermes_log_path": "/home/hermes/.hermes/logs/gateway.log",
+  "monitor_interval_seconds": 30,
+  "history_hours": 24,
+  "max_log_lines": 500
+}

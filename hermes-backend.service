@@ -1,0 +1,25 @@
+[Unit]
+Description=Hermes Backend Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hermes
+WorkingDirectory=/opt/hermes-backend
+ExecStart=/opt/hermes-backend/hermes-backend
+Restart=always
+RestartSec=5
+
+# Environment
+Environment=HOME=/home/hermes
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/tmp
+ReadOnlyPaths=/home/hermes/.config/rclone /root/.hermes
+
+[Install]
+WantedBy=multi-user.target

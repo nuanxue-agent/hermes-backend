@@ -1,0 +1,23 @@
+# Binary
+hermes-backend
+
+# Config with secrets
+config.json
+
+# Go build cache
+*.exe
+*.test
+*.out
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go
+vendor/
