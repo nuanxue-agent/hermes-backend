@@ -13,18 +13,18 @@ import (
 )
 
 type Snapshot struct {
-	Timestamp  int64   `json:"timestamp"`
-	CPUPercent float64 `json:"cpu_percent"`
-	RAMUsedMB  uint64  `json:"ram_used_mb"`
-	RAMTotalMB uint64  `json:"ram_total_mb"`
-	RAMPercent float64 `json:"ram_percent"`
-	DiskUsedMB uint64  `json:"disk_used_mb"`
-	DiskTotalMB uint64 `json:"disk_total_mb"`
+	Timestamp   int64   `json:"timestamp"`
+	CPUPercent  float64 `json:"cpu_percent"`
+	RAMUsedMB   uint64  `json:"ram_used_mb"`
+	RAMTotalMB  uint64  `json:"ram_total_mb"`
+	RAMPercent  float64 `json:"ram_percent"`
+	DiskUsedMB  uint64  `json:"disk_used_mb"`
+	DiskTotalMB uint64  `json:"disk_total_mb"`
 	DiskPercent float64 `json:"disk_percent"`
-	Load1      float64 `json:"load_1"`
-	Load5      float64 `json:"load_5"`
-	Load15     float64 `json:"load_15"`
-	UptimeSecs uint64  `json:"uptime_secs"`
+	Load1       float64 `json:"load_1"`
+	Load5       float64 `json:"load_5"`
+	Load15      float64 `json:"load_15"`
+	UptimeSecs  uint64  `json:"uptime_secs"`
 }
 
 type Collector struct {

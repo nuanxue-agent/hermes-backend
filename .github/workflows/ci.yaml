@@ -20,13 +20,17 @@ jobs:
         run: |
           go test ./internal/auth/ ./internal/files/ ./internal/logs/ ./internal/monitor/ ./internal/proxy/ ./internal/ws/ . -count=1 -v
 
-      - name: Test (DB, CGO)
+      - name: Test (DB, requires CGO)
+        env:
+          CGO_ENABLED: 1
         run: |
           go test ./internal/db/ -count=1 -v
 
       - name: Build
+        env:
+          CGO_ENABLED: 1
         run: |
-          CGO_ENABLED=1 go build -ldflags="-s -w" -o hermes-backend .
+          go build -ldflags="-s -w" -o hermes-backend .
           ls -lh hermes-backend
 
   lint:
@@ -43,8 +47,13 @@ jobs:
 
       - name: gofmt check
         run: |
-          if [ -n "$(gofmt -l .)" ]; then
+          UNFMT=$(gofmt -l .)
+          if [ -n "$UNFMT" ]; then
             echo "Files not formatted:"
-            gofmt -l .
+            echo "$UNFMT"
+            echo ""
+            echo "Diffs:"
+            gofmt -d $UNFMT
             exit 1
           fi
+          echo "All files properly formatted."
