@@ -11,9 +11,11 @@ import (
 
 	"hermes-backend/internal/auth"
 	"hermes-backend/internal/db"
+	"hermes-backend/internal/fcm"
 	"hermes-backend/internal/files"
 	"hermes-backend/internal/logs"
 	"hermes-backend/internal/monitor"
+	"hermes-backend/internal/notion"
 	"hermes-backend/internal/proxy"
 	"hermes-backend/internal/ws"
 )
@@ -29,6 +31,15 @@ type Config struct {
 	MonitorIntervalSeconds int    `json:"monitor_interval_seconds"`
 	HistoryHours           int    `json:"history_hours"`
 	MaxLogLines            int    `json:"max_log_lines"`
+
+	// Notion integration for curated digests
+	NotionAPIKey         string `json:"notion_api_key"`
+	NotionKotlinParent   string `json:"notion_kotlin_parent"`
+	NotionAndroidParent  string `json:"notion_android_parent"`
+
+	// FCM push notifications
+	FCMServiceAccountJSON string `json:"fcm_service_account_json"`
+	FCMServerKey          string `json:"fcm_server_key"`
 }
 
 func loadConfig(path string) (*Config, error) {
@@ -79,6 +90,9 @@ func main() {
 	if cfg.StateDBPath != "" {
 		sessionsReader, _ = db.NewSessionsReader(cfg.StateDBPath)
 	}
+
+	notionClient := notion.NewClient(cfg.NotionAPIKey, cfg.NotionKotlinParent, cfg.NotionAndroidParent)
+	fcmClient, _ := fcm.NewClient(cfg.FCMServiceAccountJSON, cfg.FCMServerKey)
 
 	mux := http.NewServeMux()
 
@@ -206,6 +220,49 @@ func main() {
 		json.NewEncoder(w).Encode(lines)
 	})
 
+	// ── Notion curated documents ──
+	mux.HandleFunc("GET /api/notion/documents", func(w http.ResponseWriter, r *http.Request) {
+		section := r.URL.Query().Get("section")
+		if section == "" {
+			section = "kotlin"
+		}
+		docs, err := notionClient.Documents(section)
+		if err != nil {
+			http.Error(w, fmt.Sprintf(`{"error":"%v"}`, err), http.StatusBadGateway)
+			return
+		}
+		json.NewEncoder(w).Encode(docs)
+	})
+
+	mux.HandleFunc("GET /api/notion/documents/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		doc, err := notionClient.Document(id)
+		if err != nil {
+			http.Error(w, fmt.Sprintf(`{"error":"%v"}`, err), http.StatusNotFound)
+			return
+		}
+		json.NewEncoder(w).Encode(doc)
+	})
+
+	// ── Cron notification hook ──
+	mux.HandleFunc("POST /api/notify/cron", func(w http.ResponseWriter, r *http.Request) {
+		var result fcm.CronResult
+		if err := json.NewDecoder(r.Body).Decode(&result); err != nil {
+			http.Error(w, fmt.Sprintf(`{"error":"invalid body: %v"}`, err), http.StatusBadRequest)
+			return
+		}
+		log.Printf("Cron completed: section=%s status=%s items=%d url=%s",
+			result.Section, result.Status, result.Items, result.URL)
+
+		if fcmClient != nil {
+			if err := fcmClient.CronCompleted(result); err != nil {
+				log.Printf("FCM notify failed: %v", err)
+			}
+		}
+		w.WriteHeader(http.StatusAccepted)
+		json.NewEncoder(w).Encode(map[string]string{"status": "accepted"})
+	})
+
 	mux.HandleFunc("/ws", wsHub.Handle)
 
 	mux.HandleFunc("GET /api/config", func(w http.ResponseWriter, r *http.Request) {
@@ -213,6 +270,8 @@ func main() {
 			"hermes_url":               cfg.HermesURL,
 			"monitor_interval_seconds": cfg.MonitorIntervalSeconds,
 			"rclone_remote":            cfg.RcloneRemote,
+			"notion_configured":        cfg.NotionAPIKey != "",
+			"fcm_configured":           cfg.FCMServerKey != "" || cfg.FCMServiceAccountJSON != "",
 		})
 	})
 
@@ -233,6 +292,8 @@ func main() {
 	log.Printf("Hermes Backend starting on %s", addr)
 	log.Printf("  Hermes proxy: %s", cfg.HermesURL)
 	log.Printf("  Rclone remote: %s", cfg.RcloneRemote)
+	log.Printf("  Notion configured: %v", cfg.NotionAPIKey != "")
+	log.Printf("  FCM configured: %v", cfg.FCMServerKey != "" || cfg.FCMServiceAccountJSON != "")
 
 	if err := http.ListenAndServe(addr, corsHandler); err != nil {
 		log.Fatalf("Server failed: %v", err)

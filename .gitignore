@@ -21,3 +21,8 @@ Thumbs.db
 
 # Go
 vendor/
+
+# Firebase service account key — never commit
+firebase-service-account.json
+*-firebase-*.json
+*.private.json

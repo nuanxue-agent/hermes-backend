@@ -8,5 +8,10 @@
   "hermes_log_path": "/home/hermes/.hermes/logs/gateway.log",
   "monitor_interval_seconds": 30,
   "history_hours": 24,
-  "max_log_lines": 500
+  "max_log_lines": 500,
+  "notion_api_key": "",
+  "notion_kotlin_parent": "39b6c3a8028581bc8f80e788a962cca4",
+  "notion_android_parent": "39b6c3a8028581d69898d716d5b18c17",
+  "fcm_service_account_json": "",
+  "fcm_server_key": ""
 }
